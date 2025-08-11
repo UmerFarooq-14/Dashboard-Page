@@ -17,8 +17,9 @@ import { collection, addDoc, serverTimestamp, doc, updateDoc, where, query, getD
 import { db } from "../firebase"
 import { toast } from "sonner"
 import { useEffect, useState } from "react"
+import { Flag } from "lucide-react"
 
-export default function AddStudent() {
+export default function AddStudent({ editStudent, setEditStudent, open, setOpen }) {
   const [loading, setloading] = useState(false);
 
   const initialValues = {
@@ -33,6 +34,7 @@ export default function AddStudent() {
   })
   const formik = useFormik({
     initialValues: initialValues,
+    enableReinitialize: true,
     validationSchema: addStudentSchema,
     onSubmit: async (values) => {
       try {
@@ -44,18 +46,25 @@ export default function AddStudent() {
           phone: values.phone,
           timestamp: serverTimestamp()
         }
-        const q = query(collection(db, "add-student"), where("email", "==", values.email));
-        const querySnapshot = await getDocs(q)
-        console.log(querySnapshot.empty)
-        if (!querySnapshot.empty) {
-          toast("This  email has already exist")
-          return
+        if (editStudent) {
+          const docRef = doc(collectionRef, editStudent.id)
+          await updateDoc(docRef, { ...values })
+          toast("Student Record Updated")
+          setOpen(false)
         } else {
-          const docRef = await addDoc(collectionRef, data);
-          if (docRef) {
+          const q = query(collection(db, "add-student"), where("email", "==", values.email));
+          const querySnapshot = await getDocs(q)
+          if (!querySnapshot.empty) {
+            toast("This  email has already exist")
+            return
+          } else {
+            const docRef = await addDoc(collectionRef, data);
             toast("Student record has been added")
-            formik.resetForm();
           }
+          formik.resetForm();
+          setOpen(false)
+          setEditStudent(null)
+        
         }
       } catch (error) {
         toast(error.message)
@@ -65,17 +74,27 @@ export default function AddStudent() {
     }
   })
 
-  return (
-    <Dialog >
-      <form>
+  useEffect(() => {
+    if (editStudent) {
+      formik.setValues({
+        name: editStudent.name || "",
+        email: editStudent.email || "",
+        phone: editStudent.phone || ""
+      })
+    }
+  }, [editStudent])
 
+  return (
+    <Dialog open={open} openChange={setOpen}>
+      <form>
+{/* 
         <DialogTrigger asChild>
           <Button variant="blue">Add Student</Button>
-        </DialogTrigger>
+        </DialogTrigger> */}
 
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Student Profile</DialogTitle>
+            <DialogTitle>{editStudent ? "Edit Student" : "Add Student"}</DialogTitle>
             <DialogDescription>
               Please insert your details below
             </DialogDescription>
@@ -123,14 +142,18 @@ export default function AddStudent() {
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline"
+              onClick={()=>{
+                setOpen(false)
+                setEditStudent(null)
+              }}>Cancel</Button>
             </DialogClose>
             <Button variant="blue" onClick={() => {
               formik.submitForm()
             }}
               disabled={loading}
             >
-              {loading ? "Saving..." : "Save"}
+              {loading ? "Saving..." : editStudent ? "Update" : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>

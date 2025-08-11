@@ -1,4 +1,4 @@
-
+import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -14,14 +14,18 @@ import { useEffect, useState } from "react";
 import { db } from "../firebase";
 import { Trash, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import AddStudent from "./addStudent";
 
 
 
 
 export default function StudentList() {
   const [students, setStudents] = useState([])
-  const init = async() => {
-    const q = query(collection(db, "add-student")) 
+  const [editStudent, setEditStudent] = useState(null)
+  const [isFormOpen, setIsFormOpen] = useState(false)
+
+  const init = async () => {
+    const q = query(collection(db, "add-student"))
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const data = [];
       querySnapshot.forEach((doc) => {
@@ -34,9 +38,9 @@ export default function StudentList() {
     return unsubscribe
   }
 
-  const deleteData = async(id)=>{
+  const deleteData = async (id) => {
     try {
-      const documentRef = doc(db,"add-student",id)
+      const documentRef = doc(db, "add-student", id)
       await deleteDoc(documentRef);
       toast("Student Record has been deleted")
 
@@ -52,6 +56,22 @@ export default function StudentList() {
   return (
 
     <>
+
+    {/* Add Student Button */}
+     
+     <div className="flex justify-end " >
+      <Button
+        variant="blue"
+        onClick={() => {
+          setEditStudent(null); // blank form
+          setIsFormOpen(true);
+        }}
+      >
+        Add Student
+      </Button>
+
+     </div>
+
       <Table>
         <TableHeader>
           <TableRow>
@@ -73,13 +93,18 @@ export default function StudentList() {
               <TableCell className=" flex gap-5 ">
                 <Pencil
                   size={16}
-                  className="cursor-pointer"    
+                  className="cursor-pointer"
+                  onClick={() => {
+                    setEditStudent(student)
+                    setIsFormOpen(true)
+                  }
+                  }
                 />
                 <Trash
                   size={16}
-                onClick={() => {
-                  deleteData(student.id)
-                }}
+                  onClick={() => {
+                    deleteData(student.id)
+                  }}
                 />
                 <span className="ml-4">
                   <input type="checkbox" />
@@ -90,6 +115,12 @@ export default function StudentList() {
           ))}
         </TableBody>
       </Table>
+
+      <AddStudent
+        open={isFormOpen}
+        setOpen={setIsFormOpen}
+        editStudent={editStudent}
+        setEditStudent={setEditStudent} />
     </>
   )
 }
